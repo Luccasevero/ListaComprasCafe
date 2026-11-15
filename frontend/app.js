@@ -99,9 +99,9 @@ async function editarNoBanco(id, nome, quantidade, observacao) {
 }
 
 function validarFormulario() {
-    const nomeProduto = document.getElementById('nomeProduto').value
+    const nomeProduto = document.getElementById('nomeProduto').value.trim()
     const quantidade = document.getElementById('quantidade').value
-    const observacao = document.querySelector('#observacao').value
+    const observacao = document.querySelector('#observacao').value.trim()
 
     if (nomeProduto.trim() === '') {
         alert('Digite o nome do produto')
