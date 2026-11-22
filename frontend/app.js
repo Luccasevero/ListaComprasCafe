@@ -19,7 +19,6 @@ async function listarProdutos() {
 
     } catch (error) {
         console.log(error)
-        alert('Banco de dados fora do ar.')
         return []
     }
 }

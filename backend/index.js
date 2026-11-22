@@ -128,6 +128,77 @@ app.put('/produtos/:id', async (req, res) => {
     }
 })
 
+//pegar se tem reposição
+app.get('/reposicao/atual', async (req, res) => {
+    try {
+        const resultado = await pool.query(
+            'SELECT nome, inicio FROM reposicao WHERE  fim IS NULL'
+        )
+
+        if (resultado.rows.length === 0) {
+            return res.json(null)
+        }
+
+        res.json(resultado.rows[0])
+
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ erro: 'Erro interno no servidor' })
+    }
+})
+
+//iniciar reposição
+app.post('/reposicao/iniciar', async (req, res) => {
+    try {
+        const { nome } = req.body
+
+        const temReposicao = await pool.query(
+            'SELECT * FROM reposicao WHERE fim IS NULL'
+        )
+
+        if (temReposicao.rows.length === 0) {
+            const resultado = await pool.query(
+                'INSERT INTO reposicao (nome) VALUES ($1) RETURNING *', [nome]
+            )
+
+            avisarTodos()
+            return res.json(resultado.rows[0])
+        }
+
+        return res.status(409).json({ erro: 'Existe uma reposição em andamento.' })
+
+    } catch (error) {
+        console.log(error)
+
+        if (error.code === '23505') {
+            return res.status(409).json({ erro: 'Já existe uma reposição em andamento' })
+        }
+        res.status(500).json({ erro: 'Erro interno no servidor' })
+    }
+})
+
+//encerrar reposição
+app.put('/reposicao/encerrar', async (req, res) => {
+    try {
+
+        const resultado = await pool.query(
+            'UPDATE reposicao SET fim = NOW() WHERE fim IS NULL RETURNING *'
+        )
+
+        if (resultado.rows.length === 0) {
+            return res.status(404).json({ erro: 'Reposição não encontrada.' })
+        }
+
+        avisarTodos()
+        return res.json(resultado.rows[0])
+
+
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ erro: 'Erro interno no servidor.' })
+    }
+})
+
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`)
 })

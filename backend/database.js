@@ -23,6 +23,22 @@ async function criarTabela() {
                 criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
         `)
+
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS reposicao (
+                id SERIAL PRIMARY KEY,
+                nome VARCHAR(255) NOT NULL,
+                inicio TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                fim TIMESTAMPTZ
+            )  
+            `)
+
+        await pool.query(`
+            CREATE UNIQUE INDEX uma_reposicao_ativa
+            ON reposicao ((1))
+            WHERE fim IS NULL  
+            `)
+
         console.log('Tabela "produtos" pronta!')
     } catch (error) {
         console.log('Erro ao criar tabela:', error.message)
