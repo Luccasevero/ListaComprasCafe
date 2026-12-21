@@ -4,6 +4,7 @@ let produtoIdEdicao = null
 const botaoAdicionarProduto = document.getElementById('botao')
 const botaoCancelarEdicao = document.getElementById('botaoCancelar')
 const botaEnviarWhatsApp = document.getElementById('botaoEnviar')
+const botaoCopiarLista = document.getElementById('botaoCopiar')
 const ul = document.getElementById('lista')
 
 async function listarProdutos() {
@@ -249,11 +250,21 @@ botaEnviarWhatsApp.addEventListener('click', async () => {
 })
 
 async function montarLinkWhatsApp() {
+    const mensagem = await montarMensagem()
+
+    if (mensagem === '') {
+        alert('Não há nada para enviar.')
+        return
+    }
+
+    return 'https://wa.me/?text=' + encodeURIComponent(mensagem)
+}
+
+async function montarMensagem() {
     const produtos = await listarProdutos()
 
     if (produtos.length === 0) {
-        alert('Não há nada para enviar.')
-        return
+        return ''
     }
 
     let mensagem = 'Lista\n'
@@ -262,10 +273,29 @@ async function montarLinkWhatsApp() {
         mensagem += `• ${p.nome}\n`
     })
 
-    const url = 'https://wa.me/?text=' + encodeURIComponent(mensagem)
-    //console.log(url)
-    return url
+    return mensagem
 }
+
+botaoCopiarLista.addEventListener('click', async () => {
+    try {
+        const promessa = montarMensagem().then((texto) => {
+            if (texto === '') {
+                throw new Error('lista vazia')
+            }
+            return new Blob([texto], { type: 'text/plain' })
+        })
+
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': promessa })])
+        alert('Lista copiada!')
+    } catch (error) {
+        if (error.message === 'lista vazia') {
+            alert('Não há nada para copiar.')
+        } else {
+            console.log(error)
+            alert('Não foi possível copiar.')
+        }
+    }
+})
 
 const eventos = new EventSource(`${API_URL}/eventos`)
 eventos.onmessage = (event) => {
